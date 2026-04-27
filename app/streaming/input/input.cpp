@@ -2,6 +2,8 @@
 #include "SDL_compat.h"
 #include "streaming/session.h"
 #include "settings/mappingmanager.h"
+#include "settings/rcconfig.h"
+#include "streaming/input/rcinputhandler.h"
 #include "path.h"
 #include "utils.h"
 
@@ -144,6 +146,22 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     // For SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, we use the union of SDL_GAMECONTROLLER_IGNORE_DEVICES
     // and STREAM_GAMECONTROLLER_IGNORE_DEVICES while streaming. STREAM_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT
     // overrides SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT while streaming.
+
+    // When RC mode is enabled, also ignore the RC device so SDL treats it as
+    // a raw joystick rather than a game controller (RcInputHandler needs SDL_JOY* events).
+    if (m_RcModeEnabled) {
+        QString rcGuid = RcConfigManager::instance()->activeGuid();
+        if (!rcGuid.isEmpty()) {
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                        "SdlInputHandler: Ignoring RC device as game controller: %s",
+                        qPrintable(rcGuid));
+            if (!streamIgnoreDevices.isEmpty() && !streamIgnoreDevices.endsWith(',')) {
+                streamIgnoreDevices += ',';
+            }
+            streamIgnoreDevices += rcGuid;
+        }
+    }
+
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, streamIgnoreDevices.toUtf8());
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, streamIgnoreDevicesExcept.toUtf8());
 
@@ -195,10 +213,27 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     SDL_zero(m_LastTouchDownEvent);
     SDL_zero(m_LastTouchUpEvent);
     SDL_zero(m_TouchDownEvent);
+
+    m_RcModeEnabled = prefs.rcModeEnabled;
+    if (m_RcModeEnabled) {
+        m_RcHandler = new RcInputHandler(this);
+
+        QString activeGuid = RcConfigManager::instance()->activeGuid();
+
+        if (!activeGuid.isEmpty()) {
+            m_RcHandler->initialize(activeGuid);
+        }
+    }
 }
 
 SdlInputHandler::~SdlInputHandler()
 {
+    if (m_RcHandler) {
+        m_RcHandler->shutdown();
+        delete m_RcHandler;
+        m_RcHandler = nullptr;
+    }
+
     for (int i = 0; i < MAX_GAMEPADS; i++) {
         if (m_GamepadState[i].mouseEmulationTimer != 0) {
             Session::get()->notifyMouseEmulationMode(false);
@@ -448,4 +483,30 @@ void SdlInputHandler::handleTouchFingerEvent(SDL_TouchFingerEvent* event)
     else {
         handleRelativeFingerEvent(event);
     }
+}
+
+void SdlInputHandler::handleJoystickAxisEvent(SDL_JoyAxisEvent* event)
+{
+    if (m_RcHandler && m_RcHandler->isActive()) {
+        m_RcHandler->handleJoystickAxisEvent(event);
+    }
+}
+
+void SdlInputHandler::handleJoystickButtonEvent(SDL_JoyButtonEvent* event)
+{
+    if (m_RcHandler && m_RcHandler->isActive()) {
+        m_RcHandler->handleJoystickButtonEvent(event);
+    }
+}
+
+void SdlInputHandler::handleJoystickRemovalEvent(SDL_JoyDeviceEvent* event)
+{
+    if (m_RcHandler) {
+        m_RcHandler->handleJoystickRemoved(event);
+    }
+}
+
+void SdlInputHandler::sendUpdatedGamepadState(GamepadState* state)
+{
+    sendGamepadState(state);
 }

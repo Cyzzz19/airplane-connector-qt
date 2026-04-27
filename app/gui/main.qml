@@ -6,9 +6,10 @@ import QtQuick.Controls.Material 2.2
 
 import ComputerManager 1.0
 import AutoUpdateChecker 1.0
-import StreamingPreferences 1.0
-import SystemProperties 1.0
-import SdlGamepadKeyNavigation 1.0
+    import StreamingPreferences 1.0
+    import SystemProperties 1.0
+    import SdlGamepadKeyNavigation 1.0
+    import RcGuiBackend 1.0
 
 ApplicationWindow {
     property bool pollingActive: false
@@ -415,6 +416,23 @@ ApplicationWindow {
                 iconSource: "qrc:/res/ic_videogame_asset_white_48px.svg"
 
                 onClicked: navigateTo("qrc:/gui/GamepadMapper.qml", GamepadMapper)
+
+                Keys.onDownPressed: {
+                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+                }
+            }
+
+            NavigableToolButton {
+                id: rcConfigButton
+
+                iconSource: "qrc:/res/ic_videogame_asset_white_48px.svg"
+
+                ToolTip.delay: 1000
+                ToolTip.timeout: 3000
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("RC Controller Config")
+
+                onClicked: navigateTo("qrc:/gui/RcConfigWindow.qml", RcConfigWindow)
 
                 Keys.onDownPressed: {
                     stackView.currentItem.forceActiveFocus(Qt.TabFocus)

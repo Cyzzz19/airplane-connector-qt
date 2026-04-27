@@ -1511,6 +1511,23 @@ Flickable {
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Allows Moonlight to capture gamepad inputs even if it's not the current window in focus")
                 }
+
+                CheckBox {
+                    id: rcModeEnabledCheck
+                    width: parent.width
+                    hoverEnabled: true
+                    text: qsTr("Enable RC transmitter mode (for PPM-to-USB adapters)")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.rcModeEnabled
+                    onCheckedChanged: {
+                        StreamingPreferences.rcModeEnabled = checked
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 5000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Enables support for RC model transmitters connected via USB HID adapters (e.g. CY7C63813). Configure channel mapping in 'RC Controller Config' on the toolbar.")
+                }
             }
         }
 

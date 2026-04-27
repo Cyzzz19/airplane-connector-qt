@@ -2260,6 +2260,16 @@ void Session::exec()
             m_InputHandler->handleJoystickBatteryEvent(&event.jbattery);
             break;
 #endif
+        case SDL_JOYAXISMOTION:
+            m_InputHandler->handleJoystickAxisEvent(&event.jaxis);
+            break;
+        case SDL_JOYBUTTONDOWN:
+        case SDL_JOYBUTTONUP:
+            m_InputHandler->handleJoystickButtonEvent(&event.jbutton);
+            break;
+        case SDL_JOYDEVICEREMOVED:
+            m_InputHandler->handleJoystickRemovalEvent(&event.jdevice);
+            break;
         case SDL_CONTROLLERDEVICEADDED:
         case SDL_CONTROLLERDEVICEREMOVED:
             m_InputHandler->handleControllerDeviceEvent(&event.cdevice);

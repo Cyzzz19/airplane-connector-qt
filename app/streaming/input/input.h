@@ -5,6 +5,9 @@
 
 #include "SDL_compat.h"
 
+class RcInputHandler;
+struct RcDeviceConfig;
+
 struct GamepadState {
     SDL_GameController* controller;
     SDL_JoystickID jsId;
@@ -84,6 +87,7 @@ struct DualSenseOutputReport{
 class SdlInputHandler
 {
 public:
+    friend class RcInputHandler;
     explicit SdlInputHandler(StreamingPreferences& prefs, int streamWidth, int streamHeight);
 
     ~SdlInputHandler();
@@ -129,6 +133,14 @@ public:
     void setAdaptiveTriggers(uint16_t controllerNumber, DualSenseOutputReport *report);
 
     void handleTouchFingerEvent(SDL_TouchFingerEvent* event);
+
+    void handleJoystickAxisEvent(SDL_JoyAxisEvent* event);
+    void handleJoystickButtonEvent(SDL_JoyButtonEvent* event);
+    void handleJoystickRemovalEvent(SDL_JoyDeviceEvent* event);
+
+    void sendUpdatedGamepadState(GamepadState* state);
+
+    RcInputHandler* rcHandler() const { return m_RcHandler; }
 
     int getAttachedGamepadMask();
 
@@ -223,6 +235,9 @@ private:
     QStringList m_IgnoreDeviceGuids;
     StreamingPreferences::CaptureSysKeysMode m_CaptureSystemKeysMode;
     int m_MouseCursorCapturedVisibilityState;
+
+    RcInputHandler* m_RcHandler = nullptr;
+    bool m_RcModeEnabled = false;
 
     struct {
         KeyCombo keyCombo;

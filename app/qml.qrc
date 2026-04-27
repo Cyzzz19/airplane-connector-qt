@@ -19,5 +19,7 @@
         <file>gui/NavigableDialog.qml</file>
         <file>gui/CenteredGridView.qml</file>
         <file>gui/CliPair.qml</file>
+        <file>gui/RcConfigWindow.qml</file>
+        <file>gui/RcChannelMonitor.qml</file>
     </qresource>
 </RCC>

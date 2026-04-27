@@ -53,6 +53,7 @@
 #include "streaming/session.h"
 #include "settings/streamingpreferences.h"
 #include "gui/sdlgamepadkeynavigation.h"
+#include "gui/rcguibackend.h"
 
 #if defined(Q_OS_WIN32)
 #define IS_UNSPECIFIED_HANDLE(x) ((x) == INVALID_HANDLE_VALUE || (x) == NULL)
@@ -934,6 +935,11 @@ int main(int argc, char *argv[])
                                                    [](QQmlEngine* qmlEngine, QJSEngine*) -> QObject* {
                                                        return StreamingPreferences::get(qmlEngine);
                                                    });
+    qmlRegisterSingletonType<RcGuiBackend>("RcGuiBackend", 1, 0,
+                                            "RcGuiBackend",
+                                            [](QQmlEngine*, QJSEngine*) -> QObject* {
+                                                return new RcGuiBackend();
+                                            });
 
     // Create the identity manager on the main thread
     IdentityManager::get();
