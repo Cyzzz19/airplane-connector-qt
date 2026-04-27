@@ -146,22 +146,6 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     // For SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, we use the union of SDL_GAMECONTROLLER_IGNORE_DEVICES
     // and STREAM_GAMECONTROLLER_IGNORE_DEVICES while streaming. STREAM_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT
     // overrides SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT while streaming.
-
-    // When RC mode is enabled, also ignore the RC device so SDL treats it as
-    // a raw joystick rather than a game controller (RcInputHandler needs SDL_JOY* events).
-    if (m_RcModeEnabled) {
-        QString rcGuid = RcConfigManager::instance()->activeGuid();
-        if (!rcGuid.isEmpty()) {
-            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                        "SdlInputHandler: Ignoring RC device as game controller: %s",
-                        qPrintable(rcGuid));
-            if (!streamIgnoreDevices.isEmpty() && !streamIgnoreDevices.endsWith(',')) {
-                streamIgnoreDevices += ',';
-            }
-            streamIgnoreDevices += rcGuid;
-        }
-    }
-
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, streamIgnoreDevices.toUtf8());
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, streamIgnoreDevicesExcept.toUtf8());
 
@@ -175,6 +159,41 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "SDL_InitSubSystem(SDL_INIT_JOYSTICK) failed: %s",
                      SDL_GetError());
+    }
+
+    if (m_RcModeEnabled) {
+        QString rcGuid = RcConfigManager::instance()->activeGuid();
+        if (!rcGuid.isEmpty()) {
+            // Find the RC device in the enumerated joysticks to get VID/PID
+            int numJoysticks = SDL_NumJoysticks();
+            for (int i = 0; i < numJoysticks; i++) {
+                char guidStr[33];
+                SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(i),
+                                          guidStr, sizeof(guidStr));
+                if (QString(guidStr) == rcGuid) {
+                    Uint16 vendor  = SDL_JoystickGetDeviceVendor(i);
+                    Uint16 product = SDL_JoystickGetDeviceProduct(i);
+
+                    QString vpStr = QString("0x%1/0x%2")
+                        .arg(vendor, 4, 16, QChar('0'))
+                        .arg(product, 4, 16, QChar('0'));
+
+                    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                                "SdlInputHandler: Ignoring RC device as game controller: VID/PID=%s (GUID=%s)",
+                                qPrintable(vpStr), qPrintable(rcGuid));
+
+                    // Append VID/PID to the ignore list BEFORE game controller init
+                    QString currentIgnore = QString::fromUtf8(
+                        SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES));
+                    if (!currentIgnore.isEmpty() && !currentIgnore.endsWith(',')) {
+                        currentIgnore += ',';
+                    }
+                    currentIgnore += vpStr;
+                    SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, currentIgnore.toUtf8());
+                    break;
+                }
+            }
+        }
     }
 
     MappingManager mappingManager;
