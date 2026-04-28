@@ -161,10 +161,18 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
                      SDL_GetError());
     }
 
-    if (m_RcModeEnabled) {
+    // NOTE: m_RcModeEnabled is assigned later in the constructor, so we must
+    // use prefs.rcModeEnabled directly here to ensure the RC device is added to
+    // SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES BEFORE SDL_INIT_GAMECONTROLLER is
+    // initialized. Otherwise SDL recognizes the RC joystick as a game controller
+    // and may suppress raw joystick events, causing RC data to never reach the
+    // input stream (LiSendMultiControllerEvent).
+    if (prefs.rcModeEnabled) {
         QString rcGuid = RcConfigManager::instance()->activeGuid();
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: prefs.rcModeEnabled=true, activeGuid=%s",
+                    rcGuid.isEmpty() ? "(empty)" : qPrintable(rcGuid));
         if (!rcGuid.isEmpty()) {
-            // Find the RC device in the enumerated joysticks to get VID/PID
             int numJoysticks = SDL_NumJoysticks();
             for (int i = 0; i < numJoysticks; i++) {
                 char guidStr[33];
@@ -182,7 +190,6 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
                                 "SdlInputHandler: Ignoring RC device as game controller: VID/PID=%s (GUID=%s)",
                                 qPrintable(vpStr), qPrintable(rcGuid));
 
-                    // Append VID/PID to the ignore list BEFORE game controller init
                     QString currentIgnore = QString::fromUtf8(
                         SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES));
                     if (!currentIgnore.isEmpty() && !currentIgnore.endsWith(',')) {
@@ -190,9 +197,16 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
                     }
                     currentIgnore += vpStr;
                     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, currentIgnore.toUtf8());
+                    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                                "RC TRACE: ignore hint set to: %s",
+                                qPrintable(currentIgnore));
                     break;
                 }
             }
+        }
+        if (rcGuid.isEmpty()) {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                        "RC TRACE: No activeGuid set — RC device NOT excluded from game controller subsystem!");
         }
     }
 
@@ -235,13 +249,29 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
 
     m_RcModeEnabled = prefs.rcModeEnabled;
     if (m_RcModeEnabled) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: RC mode enabled, creating handler...");
+
         m_RcHandler = new RcInputHandler(this);
 
         QString activeGuid = RcConfigManager::instance()->activeGuid();
 
         if (!activeGuid.isEmpty()) {
-            m_RcHandler->initialize(activeGuid);
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                        "RC TRACE: Initializing RC handler with GUID=%s",
+                        qPrintable(activeGuid));
+            bool ok = m_RcHandler->initialize(activeGuid);
+            SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                        "RC TRACE: RC handler init %s (active=%s)",
+                        ok ? "OK" : "FAILED",
+                        m_RcHandler->isActive() ? "yes" : "no");
+        } else {
+            SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                        "RC TRACE: No active RC GUID configured — handler will NOT process events!");
         }
+    } else {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: RC mode NOT enabled");
     }
 }
 
@@ -506,15 +536,43 @@ void SdlInputHandler::handleTouchFingerEvent(SDL_TouchFingerEvent* event)
 
 void SdlInputHandler::handleJoystickAxisEvent(SDL_JoyAxisEvent* event)
 {
+    // Skip joystick events from game controllers — they are already handled
+    // via handleControllerAxisEvent. This prevents double-processing of the
+    // same physical device when SDL recognizes it as both a game controller
+    // and a raw joystick.
+    if (SDL_IsGameController(event->which)) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: JoyAxis (which=%d axis=%d val=%d) SKIPPED — is game controller",
+                    (int)event->which, (int)event->axis, (int)event->value);
+        return;
+    }
     if (m_RcHandler && m_RcHandler->isActive()) {
         m_RcHandler->handleJoystickAxisEvent(event);
+    } else {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: JoyAxis (which=%d axis=%d val=%d) DROPPED — rcHandler=%s active=%s",
+                    (int)event->which, (int)event->axis, (int)event->value,
+                    m_RcHandler ? "yes" : "no",
+                    m_RcHandler && m_RcHandler->isActive() ? "yes" : "no");
     }
 }
 
 void SdlInputHandler::handleJoystickButtonEvent(SDL_JoyButtonEvent* event)
 {
+    if (SDL_IsGameController(event->which)) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: JoyBtn (which=%d btn=%d state=%d) SKIPPED — is game controller",
+                    (int)event->which, (int)event->button, (int)event->state);
+        return;
+    }
     if (m_RcHandler && m_RcHandler->isActive()) {
         m_RcHandler->handleJoystickButtonEvent(event);
+    } else {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: JoyBtn (which=%d btn=%d state=%d) DROPPED — rcHandler=%s active=%s",
+                    (int)event->which, (int)event->button, (int)event->state,
+                    m_RcHandler ? "yes" : "no",
+                    m_RcHandler && m_RcHandler->isActive() ? "yes" : "no");
     }
 }
 

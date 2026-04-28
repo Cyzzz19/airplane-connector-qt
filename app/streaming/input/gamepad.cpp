@@ -101,6 +101,35 @@ void SdlInputHandler::sendGamepadState(GamepadState* state)
         }
     }
 
+    static int sendLogCount = 0;
+    if (sendLogCount < 200) {
+        sendLogCount++;
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: LiSendMultiControllerEvent idx=%d mask=0x%X btns=0x%X "
+                    "LT=%u RT=%u LS=(%d,%d) RS=(%d,%d)",
+                    (int)state->index, (int)m_GamepadMask, (int)buttons,
+                    (unsigned)lt, (unsigned)rt,
+                    (int)lsX, (int)lsY, (int)rsX, (int)rsY);
+    }
+
+    // Update RC debug overlay with pre-encryption raw gamepad state
+    {
+        auto& om = Session::get()->getOverlayManager();
+        if (!om.isOverlayEnabled(Overlay::OverlayRcDebug)) {
+            om.setOverlayState(Overlay::OverlayRcDebug, true);
+        }
+        char buf[256];
+        snprintf(buf, sizeof(buf),
+                 "RC RAW (pre-encrypt)\n"
+                 "LS: %+6d %+6d\n"
+                 "RS: %+6d %+6d\n"
+                 "LT: %3u  RT: %3u\n"
+                 "BTN: 0x%04X",
+                 (int)lsX, (int)lsY, (int)rsX, (int)rsY,
+                 (unsigned)lt, (unsigned)rt, (int)buttons);
+        om.updateOverlayText(Overlay::OverlayRcDebug, buf);
+    }
+
     LiSendMultiControllerEvent(state->index,
                                m_GamepadMask,
                                buttons,

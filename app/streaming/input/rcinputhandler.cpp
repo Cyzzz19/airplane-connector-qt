@@ -24,6 +24,8 @@ RcInputHandler::~RcInputHandler()
 bool RcInputHandler::initialize(const QString& targetGuid)
 {
     if (targetGuid.isEmpty()) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: initialize FAILED — empty GUID");
         return false;
     }
 
@@ -31,10 +33,17 @@ bool RcInputHandler::initialize(const QString& targetGuid)
     int numJoysticks = SDL_NumJoysticks();
     int joystickIndex = -1;
 
+    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                "RC TRACE: Searching for RC device (GUID=%s) among %d joysticks...",
+                qPrintable(targetGuid), numJoysticks);
+
     for (int i = 0; i < numJoysticks; i++) {
         char guidStr[33];
         SDL_JoystickGetGUIDString(SDL_JoystickGetDeviceGUID(i),
                                   guidStr, sizeof(guidStr));
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE:   joystick[%d] GUID=%s name=%s",
+                    i, guidStr, SDL_JoystickNameForIndex(i) ? SDL_JoystickNameForIndex(i) : "?");
         if (QString(guidStr) == targetGuid) {
             joystickIndex = i;
             break;
@@ -43,8 +52,8 @@ bool RcInputHandler::initialize(const QString& targetGuid)
 
     if (joystickIndex < 0) {
         SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "RcInputHandler: Device %s not found",
-                    qPrintable(targetGuid));
+                    "RC TRACE: initialize FAILED — Device %s not found among %d joysticks",
+                    qPrintable(targetGuid), numJoysticks);
         return false;
     }
 
@@ -125,6 +134,14 @@ void RcInputHandler::handleJoystickAxisEvent(SDL_JoyAxisEvent* event)
                     "RcInputHandler: axis=%d value=%d (normalized=%.3f)",
                     axis, event->value,
                     qBound(-32768, event->value, 32767) / 32768.0f);
+    } else if (m_AxisEventCount % 60 == 0) {
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RcInputHandler: [%d events] axis=%d latest=(%d,%d,%d,%d,%d,%d,%d,%d)",
+                    m_AxisEventCount, axis,
+                    (int)(m_RawValues[0]*100), (int)(m_RawValues[1]*100),
+                    (int)(m_RawValues[2]*100), (int)(m_RawValues[3]*100),
+                    (int)(m_RawValues[4]*100), (int)(m_RawValues[5]*100),
+                    (int)(m_RawValues[6]*100), (int)(m_RawValues[7]*100));
     }
 
     if (axis >= 8) {
@@ -286,7 +303,12 @@ void RcInputHandler::syncToGamepad()
     if (!m_ActiveConfig) return;
 
     GamepadState* state = targetState();
-    if (!state) return;
+    if (!state) {
+        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: syncToGamepad SKIPPED — no target state (slot=%d)",
+                    m_GamepadSlot);
+        return;
+    }
 
     for (int ch = 0; ch < 8; ch++) {
         auto& cfg = m_ActiveConfig->channels[ch];
@@ -318,6 +340,20 @@ void RcInputHandler::syncToGamepad()
         default:
             break;
         }
+    }
+
+    static int syncLogCount = 0;
+    if (syncLogCount < 200) {
+        syncLogCount++;
+        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
+                    "RC TRACE: syncToGamepad slot=%d mask=0x%X btns=0x%X "
+                    "LS=(%d,%d) RS=(%d,%d) LT=%u RT=%u",
+                    m_GamepadSlot,
+                    m_Owner ? m_Owner->m_GamepadMask : 0,
+                    state->buttons,
+                    (int)state->lsX, (int)state->lsY,
+                    (int)state->rsX, (int)state->rsY,
+                    (unsigned)state->lt, (unsigned)state->rt);
     }
 
     m_Owner->sendUpdatedGamepadState(state);

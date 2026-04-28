@@ -661,11 +661,16 @@ void DXVA2Renderer::notifyOverlayUpdated(Overlay::OverlayType type)
     if (type == Overlay::OverlayStatusUpdate) {
         // Bottom Left
         renderRect.x = 0;
-        renderRect.y = m_DisplayHeight - newSurface->h;
+        renderRect.y = 0;
     }
     else if (type == Overlay::OverlayDebug) {
         // Top left
         renderRect.x = 0;
+        renderRect.y = 0;
+    }
+    else if (type == Overlay::OverlayRcDebug) {
+        // Top right
+        renderRect.x = m_DisplayWidth - newSurface->w;
         renderRect.y = 0;
     }
 
