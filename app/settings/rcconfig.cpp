@@ -165,9 +165,9 @@ RcDeviceConfig RcConfigManager::createDefault(const QString& guid,
     }
 
     dev.channels[0].targetAnalog = RcChannelTarget::RS_X;
-    dev.channels[1].targetAnalog = RcChannelTarget::RS_Y;
-    dev.channels[2].targetAnalog = RcChannelTarget::LS_Y;
-    dev.channels[3].targetAnalog = RcChannelTarget::LS_X;
+    dev.channels[1].targetAnalog = RcChannelTarget::LS_Y;
+    dev.channels[2].targetAnalog = RcChannelTarget::LS_X;
+    dev.channels[3].targetAnalog = RcChannelTarget::RS_Y;
 
     dev.channels[4].isSwitch = true;
     dev.channels[4].targetSwitchUp = RcChannelTarget::SW_UP_A;
