@@ -77,6 +77,7 @@ void RcGuiBackend::refreshDevices()
 
     if (!m_ActiveGuid.isEmpty() && !m_DeviceGuids.contains(m_ActiveGuid)) {
         m_ActiveGuid.clear();
+        m_ConfigManager->setActiveGuid(QString());
         emit activeDeviceGuidChanged();
     }
 }
@@ -88,6 +89,7 @@ void RcGuiBackend::startMonitoring(const QString& guid)
     if (guid.isEmpty()) return;
 
     m_ActiveGuid = guid;
+    m_ConfigManager->setActiveGuid(guid);
     m_LastConnectedGuid = guid;
     m_ReconnectCount = 0;
 

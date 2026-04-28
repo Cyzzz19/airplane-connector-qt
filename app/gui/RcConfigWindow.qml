@@ -32,7 +32,7 @@ Flickable {
         if (RcGuiBackend.deviceListModel.length > 0) {
             var idx = RcGuiBackend.activeDeviceIndex
             if (idx < 0) idx = 0
-            RcGuiBackend.setActiveDeviceIndex(idx)
+            RcGuiBackend.activeDeviceIndex = idx
         }
         configVersion++
     }
