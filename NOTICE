@@ -1,0 +1,57 @@
+# 第三方组件与版权声明 (Third-Party Notices)
+
+本项目 [您的项目名称] 包含了以下第三方开源软件组件。每个组件均受其各自许可证的约束。
+
+## 1. connect-screen
+
+*   **来源**: [https://gitee.com/connect-screen/connect-screen](https://gitee.com/connect-screen/connect-screen)
+*   **许可证**: GNU General Public License v3.0 (GPL-3.0)
+*   **版权**: Copyright (C) [年份] [原作者名称，请在gitee查看具体作者]
+*   **说明**:
+    本项目的屏幕镜像/投屏核心功能模块基于 `connect-screen` 开发。
+    根据 GPL v3 协议，任何包含、链接或修改此部分代码的分发版本，都必须公开源代码，并同样采用 GPL v3 协议。
+
+    > 注意：GPL v3 是一种强 Copyleft 许可证。使用此组件意味着您的整个项目在分发时必须开源。
+
+## 2. libuvccamera (UVCCamera)
+
+*   **来源**: [https://github.com/saki4510t/libuvccamera](https://github.com/saki4510t/libuvccamera)
+*   **许可证**: Apache License, Version 2.0
+*   **版权**: Copyright 2014 saki4510t
+*   **说明**:
+    本项目的 USB 摄像头驱动与预览功能基于 `libuvccamera` 开发。
+    Apache 2.0 许可证允许自由使用、修改和分发，但要求保留原始版权声明和许可证副本。
+
+    Apache 2.0 许可证全文如下：
+    ----------------------------------------------------------------------
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+    ----------------------------------------------------------------------
+
+## 3. 其他依赖
+
+*(如有其他库，如 libusb, ffmpeg 等，请在此处继续列出)*
+
+---
+
+## 关于本项目许可证的特别说明
+
+由于本项目集成了采用 **GPL v3** 许可证的 `connect-screen` 组件，根据 GPL v3 第 5 条和第 10 条的规定，**本项目的整体分发版本必须遵循 GNU General Public License v3.0**。
+
+这意味着：
+1. 您有权自由运行、研究、共享和修改本软件。
+2. 如果您分发本软件的副本（无论是修改版还是原版），您必须：
+   - 向接收者提供完整的源代码。
+   - 明确告知接收者该软件受 GPL v3 保护。
+   - 不得施加额外的法律限制（如专利诉讼限制除外）。
+
+如果您希望在不开放您自己专有代码的情况下使用 `connect-screen`，请联系 `connect-screen` 的版权所有者以获取商业许可选项（如果可用）。
