@@ -22,6 +22,7 @@ extern "C" {
 #endif
 
 #include <QTcpSocket>
+#include <QTcpServer>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QMutex>
@@ -68,6 +69,7 @@ private slots:
     void onTcpConnected();
     void onTcpDisconnected();
     void onTcpError(QAbstractSocket::SocketError error);
+    void onNewTcpConnection();
 
 private:
     void workerLoop();
@@ -76,6 +78,7 @@ private:
 
     bool openUdpSocket(const QString& host, int port);
     bool openTcpSocket(const QString& host, int port);
+    bool openTcpServer(int port);
     bool openSrtSocket(const QString& host, int port, int latencyMs, const QString& passphrase);
     bool openRawSocketPassthrough(const QString& url);
     void closeNetwork();
@@ -107,6 +110,8 @@ private:
 #endif
     struct sockaddr_in m_udpDestAddr;
     QTcpSocket* m_tcpSocket = nullptr;
+    QTcpServer* m_tcpServer = nullptr;
+    QList<QTcpSocket*> m_tcpClients;
 
     QMutex m_queueMutex;
     QWaitCondition m_queueCond;

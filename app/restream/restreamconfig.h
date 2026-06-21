@@ -25,6 +25,8 @@ struct RestreamChannelConfig {
     QString username;
     QString password;
 
+    bool serverMode = false;
+
     int outputWidth = 0;
     int outputHeight = 0;
     int outputBitrate = 0;

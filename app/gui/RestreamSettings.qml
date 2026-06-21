@@ -104,6 +104,24 @@ Flickable {
                                     }
                                 }
 
+                                CheckBox {
+                                    visible: protocolCombo.currentIndex >= 1 && protocolCombo.currentIndex <= 2
+                                    text: qsTr("Server")
+                                    font.pointSize: 11
+                                    checked: modelData ? modelData.serverMode : false
+                                    onCheckedChanged: {
+                                        if (modelData) {
+                                            var cfg = RestreamGuiBackend.getChannel(modelData.id)
+                                            cfg.serverMode = checked
+                                            RestreamGuiBackend.updateChannel(cfg)
+                                        }
+                                    }
+                                    ToolTip.delay: 1000
+                                    ToolTip.timeout: 5000
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Listen for incoming connections instead of connecting out")
+                                }
+
                                 Button {
                                     text: isRunning ? qsTr("Stop") : qsTr("Start")
                                     font.pointSize: 11

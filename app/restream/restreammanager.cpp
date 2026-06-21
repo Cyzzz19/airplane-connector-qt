@@ -209,6 +209,7 @@ QVariantMap RestreamManager::getChannel(const QString& channelId) const
     entry["targetUrl"]      = cfg.targetUrl;
     entry["username"]       = cfg.username;
     entry["password"]       = cfg.password;
+    entry["serverMode"]     = cfg.serverMode;
     entry["outputWidth"]    = cfg.outputWidth;
     entry["outputHeight"]   = cfg.outputHeight;
     entry["outputBitrate"]  = cfg.outputBitrate;
@@ -217,30 +218,6 @@ QVariantMap RestreamManager::getChannel(const QString& channelId) const
     entry["srtPassphrase"]  = cfg.srtPassphrase;
     entry["running"]        = m_activeStreams.contains(cfg.id);
     return entry;
-}
-
-QStringList RestreamManager::channelIds() const
-{
-    return m_channelConfigs.keys();
-}
-
-QVariantList RestreamManager::channelStatusList() const
-{
-    QVariantList list;
-    for (const auto& cfg : m_channelConfigs) {
-        QVariantMap entry = getChannel(cfg.id);
-        list.append(entry);
-    }
-    return list;
-}
-
-void RestreamManager::updateAnyActive()
-{
-    bool was = m_anyActive;
-    m_anyActive = !m_activeStreams.isEmpty();
-    if (was != m_anyActive) {
-        emit anyActiveChanged();
-    }
 }
 
 void RestreamManager::loadConfigFromPreferences()
@@ -264,6 +241,7 @@ void RestreamManager::loadConfigFromPreferences()
         cfg.targetUrl      = obj["targetUrl"].toString();
         cfg.username       = obj["username"].toString();
         cfg.password       = obj["password"].toString();
+        cfg.serverMode     = obj["serverMode"].toBool();
         cfg.outputWidth    = obj["outputWidth"].toInt();
         cfg.outputHeight   = obj["outputHeight"].toInt();
         cfg.outputBitrate  = obj["outputBitrate"].toInt();
@@ -286,6 +264,7 @@ void RestreamManager::saveConfigToPreferences()
         obj["targetUrl"]      = cfg.targetUrl;
         obj["username"]       = cfg.username;
         obj["password"]       = cfg.password;
+        obj["serverMode"]     = cfg.serverMode;
         obj["outputWidth"]    = cfg.outputWidth;
         obj["outputHeight"]   = cfg.outputHeight;
         obj["outputBitrate"]  = cfg.outputBitrate;
@@ -297,4 +276,28 @@ void RestreamManager::saveConfigToPreferences()
     QJsonDocument doc(arr);
     QSettings settings;
     settings.setValue("restreamChannels", QString(doc.toJson(QJsonDocument::Compact)));
+}
+
+void RestreamManager::updateAnyActive()
+{
+    bool was = m_anyActive;
+    m_anyActive = !m_activeStreams.isEmpty();
+    if (was != m_anyActive) {
+        emit anyActiveChanged();
+    }
+}
+
+QVariantList RestreamManager::channelStatusList() const
+{
+    QVariantList list;
+    for (const auto& cfg : m_channelConfigs) {
+        QVariantMap entry = getChannel(cfg.id);
+        list.append(entry);
+    }
+    return list;
+}
+
+QStringList RestreamManager::channelIds() const
+{
+    return m_channelConfigs.keys();
 }

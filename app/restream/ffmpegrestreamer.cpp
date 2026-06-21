@@ -258,9 +258,20 @@ bool FfmpegRestreamer::openRawSocketPassthrough(const QString& urlStr)
         return openUdpSocket(host, port);
     }
     else if (scheme == "tcp") {
+        if (m_config.serverMode) {
+            return openTcpServer(port);
+        }
         return openTcpSocket(host, port);
     }
     else if (scheme == "srt") {
+        if (m_config.serverMode) {
+            int latencyMs = m_config.srtLatencyMs;
+            QString passphrase = m_config.srtPassphrase;
+            QUrlQuery query(url);
+            if (query.hasQueryItem("latency")) latencyMs = query.queryItemValue("latency").toInt();
+            if (query.hasQueryItem("passphrase")) passphrase = query.queryItemValue("passphrase");
+            return openSrtSocket(host, port, latencyMs, passphrase);
+        }
         int latencyMs = m_config.srtLatencyMs;
         QString passphrase = m_config.srtPassphrase;
 
@@ -347,6 +358,49 @@ bool FfmpegRestreamer::openTcpSocket(const QString& host, int port)
     m_transport = TransportTcp;
     qInfo() << "Restream: TCP socket opened →" << host << ":" << port;
     return true;
+}
+
+bool FfmpegRestreamer::openTcpServer(int port)
+{
+    m_tcpServer = new QTcpServer(this);
+    connect(m_tcpServer, &QTcpServer::newConnection, this, &FfmpegRestreamer::onNewTcpConnection);
+
+    if (!m_tcpServer->listen(QHostAddress::Any, port)) {
+        qWarning() << "Restream: TCP server listen failed:" << m_tcpServer->errorString();
+        delete m_tcpServer;
+        m_tcpServer = nullptr;
+        return false;
+    }
+
+    m_transport = TransportTcp;
+    qInfo() << "Restream: TCP server listening on port" << port;
+    emit statusChanged(QString("TCP Server listening on port %1").arg(port));
+    return true;
+}
+
+void FfmpegRestreamer::onNewTcpConnection()
+{
+    while (m_tcpServer && m_tcpServer->hasPendingConnections()) {
+        QTcpSocket* client = m_tcpServer->nextPendingConnection();
+        if (!client) continue;
+
+        int sendBufSize = 1024 * 1024;
+        client->setSocketOption(QAbstractSocket::SendBufferSizeSocketOption, sendBufSize);
+
+        connect(client, &QTcpSocket::disconnected, this, [this, client]() {
+            m_tcpClients.removeAll(client);
+            client->deleteLater();
+            qInfo() << "Restream: TCP client disconnected, remaining:" << m_tcpClients.size();
+        });
+        connect(client, &QTcpSocket::errorOccurred, this, [this, client](QAbstractSocket::SocketError) {
+            m_tcpClients.removeAll(client);
+            client->deleteLater();
+        });
+
+        m_tcpClients.append(client);
+        qInfo() << "Restream: TCP client connected from" << client->peerAddress().toString()
+                << "total clients:" << m_tcpClients.size();
+    }
 }
 
 bool FfmpegRestreamer::openSrtSocket(const QString& host, int port,
@@ -436,6 +490,15 @@ void FfmpegRestreamer::closeNetwork()
 #endif
     }
     else if (m_transport == TransportTcp) {
+        if (m_tcpServer) {
+            m_tcpServer->close();
+            for (auto* client : m_tcpClients) {
+                client->disconnectFromHost();
+            }
+            m_tcpClients.clear();
+            m_tcpServer->deleteLater();
+            m_tcpServer = nullptr;
+        }
         if (m_tcpSocket) {
             m_tcpSocket->disconnectFromHost();
             if (m_tcpSocket->state() != QAbstractSocket::UnconnectedState) {
@@ -462,12 +525,29 @@ int FfmpegRestreamer::sendRawData(const uint8_t* data, int size)
         return sent;
     }
     else if (m_transport == TransportTcp) {
-        if (!m_tcpSocket || m_tcpSocket->state() != QAbstractSocket::ConnectedState) {
-            return -1;
+        if (m_tcpServer && !m_tcpClients.isEmpty()) {
+            int totalWritten = 0;
+            QList<QTcpSocket*> deadClients;
+            for (auto* client : m_tcpClients) {
+                if (client->state() == QAbstractSocket::ConnectedState) {
+                    qint64 written = client->write(reinterpret_cast<const char*>(data), size);
+                    if (written > 0) totalWritten += static_cast<int>(written);
+                } else {
+                    deadClients.append(client);
+                }
+            }
+            for (auto* c : deadClients) {
+                m_tcpClients.removeAll(c);
+                c->deleteLater();
+            }
+            return totalWritten > 0 ? totalWritten : 0;
         }
-        qint64 written = m_tcpSocket->write(reinterpret_cast<const char*>(data), size);
-        if (written < 0) return -1;
-        return static_cast<int>(written);
+        if (m_tcpSocket && m_tcpSocket->state() == QAbstractSocket::ConnectedState) {
+            qint64 written = m_tcpSocket->write(reinterpret_cast<const char*>(data), size);
+            if (written < 0) return -1;
+            return static_cast<int>(written);
+        }
+        return -1;
     }
     return -1;
 }

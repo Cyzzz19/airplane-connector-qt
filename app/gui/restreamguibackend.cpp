@@ -54,6 +54,7 @@ void RestreamGuiBackend::updateChannel(const QVariantMap& cfg)
     config.targetUrl     = cfg["targetUrl"].toString();
     config.username      = cfg["username"].toString();
     config.password      = cfg["password"].toString();
+    config.serverMode    = cfg["serverMode"].toBool();
     config.outputWidth   = cfg["outputWidth"].toInt();
     config.outputHeight  = cfg["outputHeight"].toInt();
     config.outputBitrate = cfg["outputBitrate"].toInt();
