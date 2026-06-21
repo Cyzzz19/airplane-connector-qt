@@ -54,6 +54,9 @@
 #include "settings/streamingpreferences.h"
 #include "gui/sdlgamepadkeynavigation.h"
 #include "gui/rcguibackend.h"
+#include "restream/restreammanager.h"
+#include "restream/ffmpegrestreamer.h"
+#include "gui/restreamguibackend.h"
 
 #if defined(Q_OS_WIN32)
 #define IS_UNSPECIFIED_HANDLE(x) ((x) == INVALID_HANDLE_VALUE || (x) == NULL)
@@ -940,6 +943,28 @@ int main(int argc, char *argv[])
                                             [](QQmlEngine*, QJSEngine*) -> QObject* {
                                                 return new RcGuiBackend();
                                             });
+    qmlRegisterSingletonType<RestreamManager>("RestreamManager", 1, 0,
+                                              "RestreamManager",
+                                              [](QQmlEngine*, QJSEngine*) -> QObject* {
+                                                  return RestreamManager::instance();
+                                              });
+
+    RestreamManager::instance()->registerFactory(RestreamProtocol::UDP,
+                                                  []() -> IRestreamer* { return new FfmpegRestreamer(); });
+    RestreamManager::instance()->registerFactory(RestreamProtocol::TCP,
+                                                  []() -> IRestreamer* { return new FfmpegRestreamer(); });
+    RestreamManager::instance()->registerFactory(RestreamProtocol::SRT,
+                                                  []() -> IRestreamer* { return new FfmpegRestreamer(); });
+    RestreamManager::instance()->registerFactory(RestreamProtocol::RTMP,
+                                                  []() -> IRestreamer* { return new FfmpegRestreamer(); });
+    RestreamManager::instance()->registerFactory(RestreamProtocol::RTSP,
+                                                  []() -> IRestreamer* { return new FfmpegRestreamer(); });
+
+    qmlRegisterSingletonType<RestreamGuiBackend>("RestreamGuiBackend", 1, 0,
+                                                  "RestreamGuiBackend",
+                                                  [](QQmlEngine*, QJSEngine*) -> QObject* {
+                                                      return new RestreamGuiBackend();
+                                                  });
 
     // Create the identity manager on the main thread
     IdentityManager::get();

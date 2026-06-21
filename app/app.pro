@@ -197,6 +197,9 @@ SOURCES += \
     settings/mappingmanager.cpp \
     gui/sdlgamepadkeynavigation.cpp \
     gui/rcguibackend.cpp \
+    gui/restreamguibackend.cpp \
+    restream/restreammanager.cpp \
+    restream/ffmpegrestreamer.cpp \
     streaming/video/overlaymanager.cpp \
     backend/systemproperties.cpp \
     wm.cpp
@@ -238,6 +241,11 @@ HEADERS += \
     settings/mappingmanager.h \
     gui/sdlgamepadkeynavigation.h \
     gui/rcguibackend.h \
+    gui/restreamguibackend.h \
+    restream/restreamconfig.h \
+    restream/irestreamer.h \
+    restream/restreammanager.h \
+    restream/ffmpegrestreamer.h \
     streaming/video/overlaymanager.h \
     backend/systemproperties.h
 

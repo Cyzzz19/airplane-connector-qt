@@ -144,6 +144,7 @@ public:
     Q_PROPERTY(bool swapFaceButtons MEMBER swapFaceButtons NOTIFY swapFaceButtonsChanged)
     Q_PROPERTY(bool keepAwake MEMBER keepAwake NOTIFY keepAwakeChanged)
     Q_PROPERTY(bool rcModeEnabled MEMBER rcModeEnabled NOTIFY rcModeEnabledChanged)
+    Q_PROPERTY(bool restreamEnabled MEMBER restreamEnabled NOTIFY restreamEnabledChanged)
     Q_PROPERTY(CaptureSysKeysMode captureSysKeysMode MEMBER captureSysKeysMode NOTIFY captureSysKeysModeChanged)
     Q_PROPERTY(Language language MEMBER language NOTIFY languageChanged);
 
@@ -178,6 +179,7 @@ public:
     bool swapFaceButtons;
     bool keepAwake;
     bool rcModeEnabled;
+    bool restreamEnabled;
     int packetSize;
     AudioConfig audioConfig;
     VideoCodecConfig videoCodecConfig;
@@ -226,6 +228,7 @@ signals:
     void captureSysKeysModeChanged();
     void keepAwakeChanged();
     void rcModeEnabledChanged();
+    void restreamEnabledChanged();
     void languageChanged();
 
 private:
