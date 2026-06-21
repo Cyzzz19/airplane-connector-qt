@@ -1,5 +1,4 @@
 #include "restreammanager.h"
-#include "settings/streamingpreferences.h"
 #include <QSettings>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -134,7 +133,33 @@ bool RestreamManager::startChannel(const QString& channelId)
     m_activeStreams.insert(channelId, restreamer);
     m_workerThreads.insert(channelId, thread);
 
+    connect(thread, &QThread::finished, restreamer, &QObject::deleteLater);
+    connect(restreamer, &IRestreamer::statusChanged, this,
+            [this, channelId](const QString& status) {
+                emit channelStatusChanged(channelId, status);
+            });
+
     thread->start();
+
+    std::atomic<bool> startOk{false};
+    QMetaObject::invokeMethod(restreamer, [restreamer, config, this, &startOk]() {
+        startOk.store(restreamer->start(config, m_videoFormat,
+                                         m_videoWidth, m_videoHeight,
+                                         m_frameRate));
+    }, Qt::BlockingQueuedConnection);
+
+    if (!startOk.load()) {
+        qWarning() << "Restream: failed to start channel" << channelId;
+        IRestreamer* r = m_activeStreams.take(channelId);
+        QThread* t = m_workerThreads.take(channelId);
+        if (t) {
+            t->quit();
+            t->wait(3000);
+            t->deleteLater();
+        }
+        return false;
+    }
+
     QMetaObject::invokeMethod(restreamer, "executeWorkerLoop", Qt::QueuedConnection);
 
     qInfo() << "Restream: channel" << channelId << "started →" << config.targetUrl;

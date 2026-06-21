@@ -1,4 +1,5 @@
 #include "ffmpegrestreamer.h"
+#include <QCoreApplication>
 #include <QtDebug>
 #include <QThread>
 
@@ -338,7 +339,7 @@ bool FfmpegRestreamer::openUdpSocket(const QString& host, int port)
 
 bool FfmpegRestreamer::openTcpSocket(const QString& host, int port)
 {
-    m_tcpSocket = new QTcpSocket(this);
+    m_tcpSocket = new QTcpSocket(nullptr);
 
     connect(m_tcpSocket, &QTcpSocket::connected, this, &FfmpegRestreamer::onTcpConnected);
     connect(m_tcpSocket, &QTcpSocket::disconnected, this, &FfmpegRestreamer::onTcpDisconnected);
@@ -362,7 +363,7 @@ bool FfmpegRestreamer::openTcpSocket(const QString& host, int port)
 
 bool FfmpegRestreamer::openTcpServer(int port)
 {
-    m_tcpServer = new QTcpServer(this);
+    m_tcpServer = new QTcpServer(nullptr);
     connect(m_tcpServer, &QTcpServer::newConnection, this, &FfmpegRestreamer::onNewTcpConnection);
 
     if (!m_tcpServer->listen(QHostAddress::Any, port)) {
@@ -560,6 +561,7 @@ void FfmpegRestreamer::executeWorkerLoop()
 void FfmpegRestreamer::workerLoop()
 {
     while (m_running) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
         QMutexLocker locker(&m_queueMutex);
 
         bool hasPackets = !m_packetQueue.isEmpty();
