@@ -10,6 +10,8 @@ import AutoUpdateChecker 1.0
     import SystemProperties 1.0
     import SdlGamepadKeyNavigation 1.0
     import RcGuiBackend 1.0
+    import RestreamManager 1.0
+    import RestreamGuiBackend 1.0
 
 ApplicationWindow {
     property bool pollingActive: false
@@ -433,6 +435,23 @@ ApplicationWindow {
                 ToolTip.text: qsTr("RC Controller Config")
 
                 onClicked: navigateTo("qrc:/gui/RcConfigWindow.qml", RcConfigWindow)
+
+                Keys.onDownPressed: {
+                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+                }
+            }
+
+            NavigableToolButton {
+                id: restreamButton
+
+                iconSource: "qrc:/res/play_arrow_FILL1_wght700_GRAD200_opsz48.svg"
+
+                ToolTip.delay: 1000
+                ToolTip.timeout: 3000
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Restream Settings")
+
+                onClicked: navigateTo("qrc:/gui/RestreamSettings.qml", RestreamSettings)
 
                 Keys.onDownPressed: {
                     stackView.currentItem.forceActiveFocus(Qt.TabFocus)

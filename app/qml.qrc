@@ -21,5 +21,6 @@
         <file>gui/CliPair.qml</file>
         <file>gui/RcConfigWindow.qml</file>
         <file>gui/RcChannelMonitor.qml</file>
+        <file>gui/RestreamSettings.qml</file>
     </qresource>
 </RCC>
