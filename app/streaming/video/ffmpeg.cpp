@@ -12,6 +12,7 @@ extern "C" {
 
 #include "ffmpeg-renderers/sdlvid.h"
 #include "ffmpeg-renderers/genhwaccel.h"
+#include "restream/restreammanager.h"
 
 #ifdef Q_OS_WIN32
 #include "ffmpeg-renderers/dxva2.h"
@@ -1946,6 +1947,8 @@ void FFmpegVideoDecoder::decoderThreadProc()
 
                     m_ActiveWndVideoStats.decodedFrames++;
 
+                    RestreamManager::instance()->onDecodedFrameReady(frame);
+
                     // Queue the frame for rendering (or render now if pacer is disabled)
                     m_Pacer->submitFrame(frame);
                 }
@@ -2090,6 +2093,12 @@ int FFmpegVideoDecoder::submitDecodeUnit(PDECODE_UNIT du)
     }
 
     m_ActiveWndVideoStats.totalReassemblyTimeUs += (du->enqueueTimeUs - du->receiveTimeUs);
+
+    RestreamManager::instance()->onEncodedDataReady(
+        m_Pkt->data, m_Pkt->size,
+        du->frameType == FRAME_TYPE_IDR,
+        du->rtpTimestamp,
+        m_VideoFormat, m_OriginalVideoWidth, m_OriginalVideoHeight, m_StreamFps);
 
     err = avcodec_send_packet(m_VideoDecoderCtx, m_Pkt);
     if (err < 0) {
